@@ -7,8 +7,8 @@ public sealed class GlobalEqualizerControl : UserControl
 {
     private static readonly int[] Frequencies = { 60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000 };
     private static readonly string[] PresetNames = { "Personalizado", "Flat", "Bass Boost", "Vocal", "Rock" };
-    private static readonly Color PanelColor = Color.FromArgb(22, 29, 41);
-    private static readonly Color AccentColor = Color.FromArgb(34, 213, 112);
+    private static readonly Color PanelColor = Color.FromArgb(35, 35, 35);
+    private static readonly Color AccentColor = Color.FromArgb(0, 255, 0);
 
     private readonly TrackBar preampSlider;
     private readonly TrackBar[] bandSliders = new TrackBar[Frequencies.Length];
@@ -46,7 +46,7 @@ public sealed class GlobalEqualizerControl : UserControl
         var header = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(14, 19, 27),
+            BackColor = Color.FromArgb(16, 16, 16),
             Padding = new Padding(10, 0, 6, 0),
             Margin = new Padding(0)
         };
@@ -110,7 +110,7 @@ public sealed class GlobalEqualizerControl : UserControl
             Width = 140,
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(14, 19, 27),
+            BackColor = Color.FromArgb(16, 16, 16),
             ForeColor = Color.FromArgb(220, 230, 242),
             Font = new Font("Segoe UI", 8F),
             Margin = new Padding(2, 4, 2, 2)
@@ -336,13 +336,13 @@ public sealed class GlobalEqualizerControl : UserControl
         var plot = responsePlot.Plot;
         plot.Clear();
         var curve = plot.Add.Scatter(xs, ys);
-        curve.Color = ScottPlot.Color.FromHex("#22D572");
+        curve.Color = ScottPlot.Color.FromHex("#00FF00");
         curve.LineWidth = 2;
         curve.MarkerSize = 0;
-        plot.FigureBackground.Color = ScottPlot.Color.FromHex("#0B1017");
-        plot.DataBackground.Color = ScottPlot.Color.FromHex("#0B1017");
-        plot.Grid.MajorLineColor = ScottPlot.Color.FromHex("#253343");
-        plot.Axes.Color(ScottPlot.Color.FromHex("#718096"));
+        plot.FigureBackground.Color = ScottPlot.Color.FromHex("#0C0C0C");
+        plot.DataBackground.Color = ScottPlot.Color.FromHex("#0C0C0C");
+        plot.Grid.MajorLineColor = ScottPlot.Color.FromHex("#203020");
+        plot.Axes.Color(ScottPlot.Color.FromHex("#8C9AA8"));
         plot.Axes.SetLimits(0, 9, -14, 14);
         plot.Axes.Margins(0, 0);
         responsePlot.Refresh();

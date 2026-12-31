@@ -20,8 +20,8 @@ public sealed class WaveformPreviewControl : Control
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.FromArgb(11, 16, 23);
-        ForeColor = Color.FromArgb(214, 224, 237);
+        BackColor = Color.FromArgb(12, 12, 12);
+        ForeColor = Color.FromArgb(184, 211, 245);
         Height = 50;
         Dock = DockStyle.Fill;
         Cursor = Cursors.Hand;
@@ -88,7 +88,7 @@ public sealed class WaveformPreviewControl : Control
         graphics.Clear(BackColor);
 
         var area = new Rectangle(8, 5, Math.Max(1, Width - 16), Math.Max(1, Height - 10));
-        using (var border = new Pen(Color.FromArgb(43, 58, 76)))
+        using (var border = new Pen(Color.FromArgb(105, 105, 105)))
         {
             graphics.DrawRectangle(border, area);
         }
@@ -102,8 +102,8 @@ public sealed class WaveformPreviewControl : Control
         }
 
         var centerY = area.Top + area.Height / 2;
-        using (var gridPen = new Pen(Color.FromArgb(37, 49, 65)))
-        using (var centerPen = new Pen(Color.FromArgb(70, 85, 104)))
+        using (var gridPen = new Pen(Color.FromArgb(32, 48, 32)))
+        using (var centerPen = new Pen(Color.FromArgb(65, 85, 65)))
         {
             for (var marker = 1; marker < 4; marker++)
             {
@@ -113,8 +113,8 @@ public sealed class WaveformPreviewControl : Control
             graphics.DrawLine(centerPen, area.Left + 1, centerY, area.Right - 1, centerY);
         }
 
-        using var leftPen = new Pen(Color.FromArgb(53, 190, 213), 1.4F);
-        using var rightPen = new Pen(Color.FromArgb(225, 101, 111), 1.4F);
+        using var leftPen = new Pen(Color.FromArgb(0, 255, 0), 1.4F);
+        using var rightPen = new Pen(Color.FromArgb(0, 170, 0), 1.4F);
         var waveformHeight = Math.Max(1, area.Height / 2 - 3);
         var drawWidth = Math.Max(1, area.Width - 2);
         for (var xOffset = 0; xOffset < drawWidth; xOffset++)

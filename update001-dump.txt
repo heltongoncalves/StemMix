@@ -1,0 +1,20 @@
+StemMix — nome do preset no grafico do equalizador
+Salve como update001-dump.txt na raiz do repositorio e execute update.bat.
+
+@@FILE|StemMix/MainForm.WinampEq.cs|PATCH
+@@SEARCH
+            g.DrawCurve(curve, points, 0.3f);
+            g.SmoothingMode = SmoothingMode.None;
+@@WITH
+            g.DrawCurve(curve, points, 0.3f);
+            g.SmoothingMode = SmoothingMode.None;
+
+            // Nome do preset se os valores forem identicos ao original; senao, Custom
+            var preset = Math.Abs(eq.PreampGainDb) < 0.01f
+                ? Presets.FirstOrDefault(p => p.Gains.Length == gains.Length &&
+                    p.Gains.Zip(gains).All(v => Math.Abs(v.First - v.Second) < 0.01f)).Name
+                : null;
+            using var nameBrush = new SolidBrush(eq.IsEnabled ? SkinGreen : Color.Gray);
+            g.DrawString((preset ?? "Custom").ToUpperInvariant(), font, nameBrush,
+                new RectangleF(plot.X, plot.Y, plot.Width, 8), center);
+@@END

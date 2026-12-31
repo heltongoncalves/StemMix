@@ -72,6 +72,7 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        WinampTheme.Apply(this);
         BackColor = WinampTheme.Background;
         ForeColor = WinampTheme.Text;
         SetProjectControlsEnabled(false);
@@ -95,6 +96,13 @@ public partial class MainForm : Form
         RefreshSavedPlaylists();
         RestoreLastOpenedPlaylist();
         UpdatePlaylistControlState();
+        ApplyWinampSkin();
+        Load += (_, _) => DetachWinampWindows();
+        ApplyWinampTitleBar();
+        WinampChildWindows.Attach(this);
+        // Escala automatica desativada: o player usa tamanho fixo.
+        ApplyWinampTop();
+        ApplyWinampCompact();
     }
 
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)

@@ -78,7 +78,7 @@ public sealed class StartupSplashForm : Form
 
     private async void StartupSplashForm_Shown(object? sender, EventArgs e)
     {
-        var minimumDisplay = Task.Delay(TimeSpan.FromSeconds(2.5));
+        var minimumDisplay = Task.Delay(TimeSpan.FromSeconds(0.8));
         var failures = new List<string>();
         string demucsPath;
 

@@ -89,9 +89,9 @@ partial class MainForm
 
         SuspendLayout();
 
-        BackColor = Color.FromArgb(15, 20, 29);
-        ForeColor = Color.FromArgb(231, 237, 247);
-        Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+        BackColor = Color.FromArgb(34, 34, 34);
+        ForeColor = Color.FromArgb(220, 220, 220);
+        Font = new Font("Tahoma", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
 
         menuStrip.BackColor = Color.FromArgb(22, 29, 41);
         menuStrip.ForeColor = ForeColor;
@@ -464,6 +464,7 @@ partial class MainForm
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1100, 700);
         MinimumSize = new Size(800, 600);
+        Text = "StemMix — Classic";
         Name = "MainForm";
         Text = "StemMix";
         StartPosition = FormStartPosition.CenterScreen;

@@ -34,6 +34,7 @@ public partial class MainForm
     
     private void AddCurrentProjectToPlaylist_Click(object? sender, EventArgs e)
     {
+        if (stems is null || currentProjectDirectory is null)
         {
             MessageBox.Show("Abra ou separe um projeto antes de adiciona-lo a playlist.",
                 "StemMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -298,13 +299,13 @@ public partial class MainForm
         var item = (ProjectPlaylistItem)playlistListBox.Items[e.Index]!;
         var selected = (e.State & DrawItemState.Selected) != 0;
         var backgroundColor = selected
-            ? Color.FromArgb(43, 58, 76)
+            ? Color.FromArgb(47, 64, 87)
             : e.Index % 2 == 0
-                ? Color.FromArgb(11, 16, 23)
-                : Color.FromArgb(14, 20, 29);
+                ? Color.FromArgb(12, 12, 12)
+                : Color.FromArgb(18, 18, 18);
         var foregroundColor = selected
-            ? Color.FromArgb(244, 247, 252)
-            : Color.FromArgb(180, 195, 214);
+            ? Color.FromArgb(235, 242, 255)
+            : Color.FromArgb(184, 211, 245);
         using (var background = new SolidBrush(backgroundColor))
         {
             e.Graphics.FillRectangle(background, e.Bounds);
@@ -318,7 +319,7 @@ public partial class MainForm
             Math.Max(0, durationBounds.Left - numberBounds.Right - 18),
             e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, (e.Index + 1).ToString(), playlistListBox.Font,
-            numberBounds, Color.FromArgb(34, 213, 112),
+            numberBounds, Color.FromArgb(0, 255, 0),
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
         TextRenderer.DrawText(e.Graphics, item.ProjectName, playlistListBox.Font,
             titleBounds, foregroundColor,
@@ -326,7 +327,7 @@ public partial class MainForm
         TextRenderer.DrawText(e.Graphics, item.Duration is TimeSpan duration
                 ? FormatTime(duration)
                 : "--:--",
-            playlistListBox.Font, durationBounds, Color.FromArgb(139, 154, 177),
+            playlistListBox.Font, durationBounds, Color.FromArgb(130, 165, 210),
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
         e.DrawFocusRectangle();
     }

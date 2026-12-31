@@ -1,0 +1,82 @@
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace StemMix;
+
+public partial class MainForm
+{
+    private void ApplyWinampCompact()
+    {
+        if (playlistContainer.Parent is not TableLayoutPanel root) return;
+        var top = root.GetControlFromPosition(0, 1);
+        var eq = root.GetControlFromPosition(0, 3);
+        if (top is null || eq is null) return;
+
+        var heights = new Dictionary<int, int>(); // altura fixa de cada linha
+
+        void SetZoom(float zoom)
+        {
+            var width = (int)(275 * zoom * DeviceDpi / 96f);
+            Fix(1, top, width, width * 96 / 275);
+            Fix(3, eq, width, width * 115 / 275);
+        }
+
+        void Fix(int row, Control control, int width, int height)
+        {
+            heights[row] = height;
+            control.Dock = DockStyle.None;
+            control.Anchor = AnchorStyles.Top; // centralizado
+            control.MinimumSize = Size.Empty;
+            control.MaximumSize = Size.Empty;
+            control.Size = new Size(width, height);
+            control.MinimumSize = control.MaximumSize = new Size(width, height);
+            control.Visible = true;
+            root.RowStyles[row].SizeType = SizeType.Absolute;
+            root.RowStyles[row].Height = height;
+        }
+
+        // Os ajustes antigos recalculam a linha pela largura da janela; reimpoe a altura real.
+        root.Layout += (_, _) =>
+        {
+            foreach (var (row, height) in heights)
+                if (root.RowStyles[row].Height > 0 && root.RowStyles[row].Height != height)
+                    root.RowStyles[row].Height = height;
+        };
+
+        // Usa a altura util da tela para os mixers nao ficarem cortados.
+        Shown += (_, _) =>
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            Top = area.Top;
+            Height = area.Height;
+        };
+
+        static MenuStrip? FindMenu(Control parent)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                if (child is MenuStrip menu) return menu;
+                if (FindMenu(child) is { } found) return found;
+            }
+            return null;
+        }
+
+        if (FindMenu(this) is { } strip)
+        {
+            var sizeMenu = new ToolStripMenuItem("Tamanho") { ForeColor = Color.Gainsboro };
+            foreach (var zoom in new[] { 1f, 1.5f, 2f })
+            {
+                var item = new ToolStripMenuItem($"{zoom * 100:0}%") { Checked = zoom == 1f };
+                item.Click += (_, _) =>
+                {
+                    foreach (ToolStripMenuItem other in sizeMenu.DropDownItems) other.Checked = other == item;
+                    SetZoom(zoom);
+                };
+                sizeMenu.DropDownItems.Add(item);
+            }
+            strip.Items.Add(sizeMenu);
+        }
+
+        SetZoom(1f);
+    }
+}

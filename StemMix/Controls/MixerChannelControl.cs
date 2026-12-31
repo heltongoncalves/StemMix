@@ -14,10 +14,10 @@ public sealed class MixerChannelControl : Control
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.FromArgb(29, 37, 51);
-        ForeColor = Color.FromArgb(228, 235, 246);
+        BackColor = Color.FromArgb(35, 35, 35);
+        ForeColor = Color.FromArgb(220, 220, 220);
         Size = new Size(112, 320);
-        Margin = new Padding(3, 6, 3, 6);
+        Margin = new Padding(2, 4, 2, 4);
         TabStop = true;
     }
 
@@ -30,7 +30,7 @@ public sealed class MixerChannelControl : Control
     public string ChannelName { get; set; } = "TRACK";
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Color AccentColor { get; set; } = Color.FromArgb(54, 190, 160);
+    public Color AccentColor { get; set; } = Color.FromArgb(0, 255, 0);
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsMaster { get; set; }
@@ -87,8 +87,8 @@ public sealed class MixerChannelControl : Control
         card.Height -= 1;
 
         using (var background = new SolidBrush(BackColor))
-        using (var border = new Pen(Color.FromArgb(55, 67, 87)))
-        using (var path = RoundedRectangle(card, 9))
+        using (var border = new Pen(Color.FromArgb(105, 105, 105)))
+        using (var path = RoundedRectangle(card, 2))
         {
             graphics.FillPath(background, path);
             graphics.DrawPath(border, path);
@@ -96,14 +96,14 @@ public sealed class MixerChannelControl : Control
 
         using (var accent = new SolidBrush(AccentColor))
         {
-            graphics.FillRectangle(accent, 1, 1, Width - 2, 4);
+            graphics.FillRectangle(accent, 1, 1, Width - 2, 3);
         }
 
         TextRenderer.DrawText(graphics, ChannelName.ToUpperInvariant(), Font,
             new Rectangle(ScaleX(8), ScaleY(15), Width - ScaleX(16), ScaleY(23)), ForeColor,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
             TextFormatFlags.EndEllipsis);
-        using var subtitleFont = new Font(Font.FontFamily, 7F, FontStyle.Bold);
+        using var subtitleFont = new Font("Tahoma", 7F, FontStyle.Bold);
         TextRenderer.DrawText(graphics, IsMaster ? "STEREO OUT" : "STEREO",
             subtitleFont,
             new Rectangle(ScaleX(8), ScaleY(39), Width - ScaleX(16), ScaleY(16)), Color.FromArgb(132, 149, 173),
@@ -311,14 +311,14 @@ public sealed class MixerChannelControl : Control
 
     private static void DrawButton(Graphics graphics, Rectangle bounds, string text, bool active, Color activeColor)
     {
-        var fill = active ? activeColor : Color.FromArgb(43, 53, 68);
-        var border = active ? activeColor : Color.FromArgb(70, 83, 102);
-        using var path = RoundedRectangle(bounds, 5);
+        var fill = active ? activeColor : Color.FromArgb(58, 58, 58);
+        var border = active ? activeColor : Color.FromArgb(105, 105, 105);
+        using var path = RoundedRectangle(bounds, 2);
         using var brush = new SolidBrush(fill);
         using var pen = new Pen(border);
         graphics.FillPath(brush, path);
         graphics.DrawPath(pen, path);
-        using var buttonFont = new Font("Segoe UI", 6.5F, FontStyle.Bold);
+        using var buttonFont = new Font("Tahoma", 6.5F, FontStyle.Bold);
         TextRenderer.DrawText(graphics, text, buttonFont,
             bounds, Color.FromArgb(241, 245, 250),
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
