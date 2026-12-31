@@ -1,0 +1,14 @@
+name: demucs-env
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - python=3.10
+  - ffmpeg
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - demucs
+      - numpy
+      - torch==2.7.1
+      - torchaudio==2.7.1

@@ -1,0 +1,23 @@
+# Build output
+build/
+bin/
+obj/
+*.user
+*.suo
+*.DotSettings.user
+
+# Logs
+*.log
+!**/app.log
+
+# IDE
+.vs/
+.idea/
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# OS
+Thumbs.db
+.DS_Store
