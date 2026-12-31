@@ -104,23 +104,7 @@ public partial class MainForm
         public WinampTop(MainForm owner)
         {
             form = owner;
-            form.Shown += (_, _) => HideGhostButtons(form);
             DoubleBuffered = true;
-            static void HideGhostButtons(Control parent)
-            {
-                foreach (Control child in parent.Controls)
-                {
-                    if (child is Button button && button.Text is "STEMS" or "EQ" or "PL")
-                    {
-                        button.AutoSize = false;
-                        button.MinimumSize = Size.Empty;
-                        button.Margin = Padding.Empty;
-                        button.Size = Size.Empty;
-                        button.TabStop = false;
-                    }
-                    HideGhostButtons(child);
-                }
-            }
             ResizeRedraw = true;
             timer.Tick += (_, _) =>
             {

@@ -179,6 +179,8 @@ public partial class MainForm
 
             foreach (var (id, area) in Buttons)
             {
+                // Estes sao cobertos por botoes reais; nao desenhar por baixo
+                if (id is "STEMS" or "EQ" or "PL" or "STEMS / EQ") continue;
                 Raised(g, area, pressed == id);
                 DrawIcon(g, small, id, area);
             }

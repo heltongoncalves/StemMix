@@ -1,20 +1,15 @@
-StemMix — nome do preset no grafico do equalizador
+StemMix — remover linhas sobre os botoes STEMS, EQ e PL
 Salve como update001-dump.txt na raiz do repositorio e execute update.bat.
 
-@@FILE|StemMix/MainForm.WinampEq.cs|PATCH
+@@FILE|StemMix/MainForm.WinampTop.cs|PATCH
 @@SEARCH
-            g.DrawCurve(curve, points, 0.3f);
-            g.SmoothingMode = SmoothingMode.None;
+            foreach (var (id, area) in Buttons)
+            {
+                Raised(g, area, pressed == id);
 @@WITH
-            g.DrawCurve(curve, points, 0.3f);
-            g.SmoothingMode = SmoothingMode.None;
-
-            // Nome do preset se os valores forem identicos ao original; senao, Custom
-            var preset = Math.Abs(eq.PreampGainDb) < 0.01f
-                ? Presets.FirstOrDefault(p => p.Gains.Length == gains.Length &&
-                    p.Gains.Zip(gains).All(v => Math.Abs(v.First - v.Second) < 0.01f)).Name
-                : null;
-            using var nameBrush = new SolidBrush(eq.IsEnabled ? SkinGreen : Color.Gray);
-            g.DrawString((preset ?? "Custom").ToUpperInvariant(), font, nameBrush,
-                new RectangleF(plot.X, plot.Y, plot.Width, 8), center);
+            foreach (var (id, area) in Buttons)
+            {
+                // Estes sao cobertos por botoes reais; nao desenhar por baixo
+                if (id is "STEMS" or "EQ" or "PL" or "STEMS / EQ") continue;
+                Raised(g, area, pressed == id);
 @@END
