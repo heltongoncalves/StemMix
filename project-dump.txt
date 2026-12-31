@@ -8363,6 +8363,187 @@ public partial class MainForm
             g.DrawCurve(curve, points, 0.3f);
             g.SmoothingMode = SmoothingMode.None;
 
+            // Nome do preset se os valores forem identicos ao original; senao, Custom
+            var preset = Math.Abs(eq.PreampGainDb) < 0.01f
+                ? Presets.FirstOrDefault(p => p.Gains.Length == gains.Length &&
+                    p.Gains.Zip(gains).All(v => Math.Abs(v.First - v.Second) < 0.01f)).Name
+                : null;
+            using var nameBrush = new SolidBrush(eq.IsEnabled ? SkinGreen : Color.Gray);
+            g.DrawString((preset ?? "Custom").ToUpperInvariant(), font, nameBrush,
+                new RectangleF(plot.X, plot.Y, plot.Width, 8), center);
+
+            foreach (var db in new[] { 12, 0, -12 })
+                g.DrawString($"{(db > 0 ? "+" : "")}{db} dB", font, text,
+                    new RectangleF(32, GainY(db) - 5, 34, 10), center);
+
+            for (var i = 0; i < Names.Length; i++)
+            {
+                var x = ColumnX(i);
+                var y = GainY(i == 0 ? eq.PreampGainDb : gains[i - 1]);
+                g.FillRectangle(dark, x - 3.5f, Top0 - 4, 7, Bottom0 - Top0 + 8);
+                g.FillRectangle(level, x - 2, Top0 - 3, 4, Bottom0 - Top0 + 6);
+                g.FillRectangle(button, x - 6, y - 3, 12, 6);
+                g.DrawRectangle(Pens.Silver, x - 6, y - 3, 12, 6);
+                g.DrawString(Names[i], font, text,
+                    new RectangleF(x - (i == 0 ? 17 : 12), 105, i == 0 ? 34 : 24, 10), center);
+            }
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: StemMix/MainForm.WinampEq.cs.bak
+================================================================================
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Windows.Forms;
+
+namespace StemMix;
+
+public partial class MainForm
+{
+    // Desenhado numa grade de 275 x 116, a mesma do Winamp, e escalado pela largura.
+    private sealed class WinampEqView : Control
+    {
+        private static readonly string[] Names =
+            { "PREAMP", "60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K" };
+
+        // Ganhos aproximados (dB) para 60, 170, 310, 600, 1K, 3K, 6K, 12K, 14K, 16K
+        private static readonly (string Name, float[] Gains)[] Presets =
+        {
+            ("Classical", new float[] { 0, 0, 0, 0, 0, 0, -4, -4, -4, -6 }),
+            ("Club", new float[] { 0, 0, 2, 4, 4, 4, 2, 0, 0, 0 }),
+            ("Dance", new float[] { 6, 4, 1, 0, 0, -4, -4, -4, 0, 0 }),
+            ("Flat", new float[10]),
+            ("Full Bass", new float[] { 6, 6, 6, 4, 1, -3, -5, -6, -7, -7 }),
+            ("Full Bass & Treble", new float[] { 4, 4, 0, -5, -3, 1, 5, 7, 7, 7 }),
+            ("Full Treble", new float[] { -6, -6, -6, -3, 2, 7, 10, 10, 10, 11 }),
+            ("Laptop speakers/headphones", new float[] { 3, 7, 3, -2, -1, 1, 3, 6, 8, 9 }),
+            ("Large hall", new float[] { 6, 6, 4, 4, 0, -3, -3, -3, 0, 0 }),
+            ("Live", new float[] { -3, 0, 3, 4, 4, 4, 3, 2, 2, 2 }),
+            ("Party", new float[] { 5, 5, 0, 0, 0, 0, 0, 0, 5, 5 }),
+            ("Pop", new float[] { -1, 3, 5, 5, 3, -1, -2, -2, -1, -1 }),
+            ("Reggae", new float[] { 0, 0, 0, -4, 0, 4, 4, 0, 0, 0 }),
+            ("Rock", new float[] { 5, 3, -4, -5, -2, 3, 6, 7, 7, 7 }),
+            ("Ska", new float[] { -2, -3, -3, 0, 3, 4, 6, 6, 7, 6 }),
+            ("Soft", new float[] { 3, 1, 0, -1, 0, 3, 5, 6, 7, 8 }),
+            ("Soft Rock", new float[] { 3, 3, 1, 0, -3, -4, -2, 0, 2, 6 }),
+            ("Techno", new float[] { 5, 4, 0, -4, -3, 0, 5, 6, 6, 5 })
+        };
+
+        private static readonly RectangleF OnButton = new(9, 4, 25, 12);
+        private static readonly RectangleF AutoButton = new(34, 4, 32, 12);
+        private static readonly RectangleF PresetButton = new(222, 4, 44, 12);
+        private const float Top0 = 38, Bottom0 = 100;
+
+        private readonly MainForm owner;
+        private readonly ContextMenuStrip menu = new();
+        private readonly Font font = new("Tahoma", 7, FontStyle.Bold, GraphicsUnit.Pixel);
+        private int dragging = -1;
+        private bool auto;
+
+        public WinampEqView(MainForm owner)
+        {
+            this.owner = owner;
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+            BackColor = SkinBack;
+            foreach (var (name, gains) in Presets)
+                menu.Items.Add(name, null, (_, _) =>
+                    Apply(0, (float[])gains.Clone(), owner.globalEqualizerControl.IsEnabled));
+        }
+
+        private float Zoom => Math.Max(0.1f, Width / 275f);
+        private static float ColumnX(int i) => i == 0 ? 24 : 76 + (i - 1) * 20;
+        private static float GainY(float db) => Bottom0 - (db + 12) / 24f * (Bottom0 - Top0);
+
+        private void Apply(float preamp, float[] gains, bool enabled)
+        {
+            if (owner.mixer is null) return;
+            owner.globalEqualizerControl.SetState(preamp, gains, enabled);
+            owner.GlobalEqualizerControl_GainChanged(this, EventArgs.Empty);
+            Invalidate();
+        }
+
+        private void Drag(float y)
+        {
+            var db = (float)Math.Round(Math.Clamp((Bottom0 - y) * 24f / (Bottom0 - Top0) - 12, -12, 12));
+            var eq = owner.globalEqualizerControl;
+            var preamp = eq.PreampGainDb;
+            var gains = eq.GainsDb.ToArray();
+            if (dragging == 0) preamp = db;
+            else gains[dragging - 1] = db;
+            Apply(preamp, gains, eq.IsEnabled);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            var p = new PointF(e.X / Zoom, e.Y / Zoom);
+            var eq = owner.globalEqualizerControl;
+            if (OnButton.Contains(p)) { Apply(eq.PreampGainDb, eq.GainsDb.ToArray(), !eq.IsEnabled); return; }
+            if (AutoButton.Contains(p)) { auto = !auto; Invalidate(); return; }
+            if (PresetButton.Contains(p)) { menu.Show(this, e.Location); return; }
+            for (var i = 0; i < Names.Length; i++)
+            {
+                if (p.Y < Top0 - 5 || Math.Abs(p.X - ColumnX(i)) > 8) continue;
+                dragging = i;
+                Drag(p.Y);
+                return;
+            }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (dragging >= 0) Drag(e.Y / Zoom);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e) => dragging = -1;
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.ScaleTransform(Zoom, Zoom);
+            g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+
+            var eq = owner.globalEqualizerControl;
+            var gains = eq.GainsDb.ToArray();
+            using var dark = new SolidBrush(SkinDark);
+            using var button = new SolidBrush(SkinButtonColor);
+            using var text = new SolidBrush(SkinText);
+            using var level = new SolidBrush(eq.IsEnabled ? Color.FromArgb(230, 200, 40) : Color.Gray);
+            using var curve = new Pen(eq.IsEnabled ? SkinGreen : Color.Gray, 1);
+            using var grid = new Pen(Color.FromArgb(45, 55, 70), 0.5f);
+            using var center = new StringFormat
+                { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+            void Button(RectangleF r, string label, bool lit)
+            {
+                g.FillRectangle(button, r);
+                g.DrawRectangle(grid, r.X, r.Y, r.Width, r.Height);
+                g.DrawString(label, font, lit ? Brushes.Lime : text, r, center);
+            }
+
+            Button(OnButton, "ON", eq.IsEnabled);
+            Button(AutoButton, "AUTO", auto);
+            Button(PresetButton, "PRESETS", false);
+
+            // Grafico: ocupa todo o espaco entre AUTO e PRESETS
+            var plot = RectangleF.FromLTRB(AutoButton.Right + 6, 2, PresetButton.Left - 6, 21);
+            g.FillRectangle(dark, plot);
+            for (var x = plot.Left; x <= plot.Right; x += plot.Width / 11)
+                g.DrawLine(grid, x, plot.Top, x, plot.Bottom);
+            var middle = plot.Top + plot.Height / 2;
+            g.DrawLine(grid, plot.Left, middle, plot.Right, middle);
+            var points = gains.Select((db, i) => new PointF(
+                plot.Left + 3 + i * (plot.Width - 6) / (gains.Length - 1),
+                middle - db / 12f * (plot.Height / 2 - 2))).ToArray();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.DrawCurve(curve, points, 0.3f);
+            g.SmoothingMode = SmoothingMode.None;
+
             foreach (var db in new[] { 12, 0, -12 })
                 g.DrawString($"{(db > 0 ? "+" : "")}{db} dB", font, text,
                     new RectangleF(32, GainY(db) - 5, 34, 10), center);
@@ -9447,6 +9628,8 @@ public partial class MainForm
 
             foreach (var (id, area) in Buttons)
             {
+                // Estes sao cobertos por botoes reais; nao desenhar por baixo
+                if (id is "STEMS" or "EQ" or "PL" or "STEMS / EQ") continue;
                 Raised(g, area, pressed == id);
                 DrawIcon(g, small, id, area);
             }
@@ -9682,23 +9865,7 @@ public partial class MainForm
         public WinampTop(MainForm owner)
         {
             form = owner;
-            form.Shown += (_, _) => HideGhostButtons(form);
             DoubleBuffered = true;
-            static void HideGhostButtons(Control parent)
-            {
-                foreach (Control child in parent.Controls)
-                {
-                    if (child is Button button && button.Text is "STEMS" or "EQ" or "PL")
-                    {
-                        button.AutoSize = false;
-                        button.MinimumSize = Size.Empty;
-                        button.Margin = Padding.Empty;
-                        button.Size = Size.Empty;
-                        button.TabStop = false;
-                    }
-                    HideGhostButtons(child);
-                }
-            }
             ResizeRedraw = true;
             timer.Tick += (_, _) =>
             {
@@ -12775,243 +12942,20 @@ endlocal
 ================================================================================
 ARQUIVO: update001-dump.txt
 ================================================================================
-StemMix — barra de titulo nas janelas EQ/STEMS, encaixe magnetico e splash mais rapido
+StemMix — remover linhas sobre os botoes STEMS, EQ e PL
 Salve como update001-dump.txt na raiz do repositorio e execute update.bat.
 
-@@FILE|StemMix/WinampChildWindows.cs|REPLACE
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Windows.Forms;
-
-namespace StemMix;
-
-internal static class WinampChildWindows
-{
-    private const int TitleHeight = 20;
-    private const int Edge = 4;
-    private const int SnapDistance = 15;
-
-    private static readonly List<Form> Children = new();
-    private static Form? main;
-    private static Point lastMain;
-    private static Size lastSize;
-
-    public static void Attach(Form owner)
-    {
-        main = owner;
-        owner.Shown += (_, _) => Remember();
-        owner.SizeChanged += (_, _) => Remember();
-        owner.LocationChanged += (_, _) => MoveDocked();
-        Application.Idle += Scan;
-        owner.FormClosed += (_, _) => Application.Idle -= Scan;
-    }
-
-    private static void Remember()
-    {
-        lastMain = main!.Location;
-        lastSize = main.Size;
-    }
-
-    private static void Scan(object? sender, EventArgs e)
-    {
-        Children.RemoveAll(f => f.IsDisposed);
-        var found = Application.OpenForms.Cast<Form>()
-            .Where(f => f != main && f.Visible && !Children.Contains(f) &&
-                        f.Text is "StemMix Equalizer" or "StemMix Stems")
-            .ToList();
-        foreach (var form in found) Skin(form);
-    }
-
-    private static void Skin(Form form)
-    {
-        Children.Add(form);
-        var size = form.ClientSize;
-        var location = form.Location;
-        var content = form.Controls.Cast<Control>().ToArray();
-        var host = new Panel { Dock = DockStyle.Fill, BackColor = form.BackColor, Size = size };
-
-        form.SuspendLayout();
-        form.Controls.Clear();
-        host.Controls.AddRange(content);
-        form.AutoSize = false;
-        form.MinimumSize = Size.Empty;
-        form.MaximumSize = Size.Empty;
-        form.FormBorderStyle = FormBorderStyle.None;
-        form.Padding = new Padding(Edge);
-        form.BackColor = Color.FromArgb(56, 56, 86);
-        form.ClientSize = new Size(size.Width + Edge * 2, size.Height + TitleHeight + Edge * 2);
-        form.Controls.Add(host);
-        form.Controls.Add(new TitleBar(form) { Dock = DockStyle.Top, Height = TitleHeight });
-        form.Location = location;
-        form.Owner ??= main;
-        form.ResumeLayout(true);
-    }
-
-    private static bool Touches(Rectangle a, Rectangle b) =>
-        a.Left <= b.Right && a.Right >= b.Left && a.Top <= b.Bottom && a.Bottom >= b.Top;
-
-    private static void MoveDocked()
-    {
-        if (main is null || main.WindowState != FormWindowState.Normal) return;
-        // Redimensionar ou maximizar nao arrasta as outras janelas
-        if (main.Size != lastSize) { Remember(); return; }
-
-        var dx = main.Left - lastMain.X;
-        var dy = main.Top - lastMain.Y;
-        var docked = new List<Rectangle> { new(lastMain, lastSize) };
-        var pending = Children.Where(f => !f.IsDisposed && f.Visible).ToList();
-        for (var i = 0; i < docked.Count; i++)
-        {
-            foreach (var form in pending.Where(f => Touches(f.Bounds, docked[i])).ToList())
-            {
-                pending.Remove(form);
-                docked.Add(form.Bounds);
-                form.Location = new Point(form.Left + dx, form.Top + dy);
-            }
-        }
-        Remember();
-    }
-
-    private static Point Snap(Form form, Point wanted)
-    {
-        var r = new Rectangle(wanted, form.Size);
-        int x = wanted.X, y = wanted.Y;
-        int bestX = SnapDistance + 1, bestY = SnapDistance + 1;
-
-        void TryX(int value)
-        {
-            var d = Math.Abs(value - wanted.X);
-            if (d < bestX) { bestX = d; x = value; }
-        }
-        void TryY(int value)
-        {
-            var d = Math.Abs(value - wanted.Y);
-            if (d < bestY) { bestY = d; y = value; }
-        }
-
-        var targets = Children.Where(f => f != form && !f.IsDisposed && f.Visible).Append(main!);
-        foreach (var t in targets.Select(f => f.Bounds))
-        {
-            if (r.Top <= t.Bottom + SnapDistance && r.Bottom >= t.Top - SnapDistance)
-            {
-                TryX(t.Right);
-                TryX(t.Left - r.Width);
-                TryX(t.Left);
-                TryX(t.Right - r.Width);
-            }
-            if (r.Left <= t.Right + SnapDistance && r.Right >= t.Left - SnapDistance)
-            {
-                TryY(t.Bottom);
-                TryY(t.Top - r.Height);
-                TryY(t.Top);
-                TryY(t.Bottom - r.Height);
-            }
-        }
-        return new Point(x, y);
-    }
-
-    private sealed class TitleBar : Control
-    {
-        private readonly Form form;
-        private Point startCursor, startForm;
-        private bool dragging;
-
-        public TitleBar(Form owner)
-        {
-            form = owner;
-            DoubleBuffered = true;
-            ResizeRedraw = true;
-        }
-
-        private float Zoom => Math.Max(0.1f, Height / (float)TitleHeight);
-        private RectangleF CloseArea => new(Width / Zoom - 18, 4, 12, 12);
-        private bool OnClose(Point p) => CloseArea.Contains(p.X / Zoom, p.Y / Zoom);
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = e.Graphics;
-            g.ScaleTransform(Zoom, Zoom);
-            var width = Width / Zoom;
-
-            using (var back = new LinearGradientBrush(new RectangleF(0, 0, width, TitleHeight),
-                Color.FromArgb(52, 52, 92), Color.FromArgb(18, 18, 36), LinearGradientMode.Vertical))
-                g.FillRectangle(back, 0, 0, width, TitleHeight);
-
-            using var font = new Font("Tahoma", 9, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var format = new StringFormat
-                { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            var title = string.Join(" ", form.Text.ToUpperInvariant().ToCharArray());
-            var half = g.MeasureString(title, font).Width / 2 + 6;
-            var center = width / 2;
-
-            using var gold = new Pen(Color.FromArgb(214, 190, 120));
-            using var shade = new Pen(Color.FromArgb(110, 96, 60));
-            foreach (var y in new[] { 7, 12 })
-            {
-                foreach (var (from, to) in new[] { (20f, center - half), (center + half, width - 24) })
-                {
-                    if (to <= from) continue;
-                    g.DrawLine(gold, from, y, to, y);
-                    g.DrawLine(shade, from, y + 1, to, y + 1);
-                }
-            }
-            g.DrawString(title, font, Brushes.White, new RectangleF(0, 0, width, TitleHeight), format);
-
-            g.FillRectangle(Brushes.Silver, 5, 4, 11, 11);
-            g.FillPolygon(Brushes.DarkOrange, new PointF[] { new(8, 6), new(14, 9.5f), new(8, 13) });
-
-            var r = CloseArea;
-            using var fill = new LinearGradientBrush(r, Color.FromArgb(225, 230, 238),
-                Color.FromArgb(125, 132, 155), LinearGradientMode.Vertical);
-            g.FillRectangle(fill, r);
-            g.DrawRectangle(Pens.Black, r.X, r.Y, r.Width, r.Height);
-            g.DrawLine(Pens.Black, r.X + 3, r.Y + 3, r.X + 9, r.Y + 9);
-            g.DrawLine(Pens.Black, r.X + 9, r.Y + 3, r.X + 3, r.Y + 9);
-        }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            base.OnMouseDown(e);
-            if (e.Button != MouseButtons.Left || OnClose(e.Location)) return;
-            dragging = true;
-            startCursor = Cursor.Position;
-            startForm = form.Location;
-        }
-
-        protected override void OnMouseMove(MouseEventArgs e)
-        {
-            base.OnMouseMove(e);
-            if (!dragging) return;
-            var cursor = Cursor.Position;
-            form.Location = Snap(form, new Point(
-                startForm.X + cursor.X - startCursor.X,
-                startForm.Y + cursor.Y - startCursor.Y));
-        }
-
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            base.OnMouseUp(e);
-            var close = !dragging && e.Button == MouseButtons.Left && OnClose(e.Location);
-            dragging = false;
-            if (close) form.Close();
-        }
-    }
-}
-@@END
-
-@@FILE|StemMix/MainForm.cs|PATCH
+@@FILE|StemMix/MainForm.WinampTop.cs|PATCH
 @@SEARCH
-ApplyWinampTitleBar();
+            foreach (var (id, area) in Buttons)
+            {
+                Raised(g, area, pressed == id);
 @@WITH
-ApplyWinampTitleBar();
-        WinampChildWindows.Attach(this);
-@@END
-
-@@FILE|StemMix/StartupSplashForm.cs|PATCH
-@@SEARCH
-Task.Delay(TimeSpan.FromSeconds(2.5))
-@@WITH
-Task.Delay(TimeSpan.FromSeconds(0.8))
+            foreach (var (id, area) in Buttons)
+            {
+                // Estes sao cobertos por botoes reais; nao desenhar por baixo
+                if (id is "STEMS" or "EQ" or "PL" or "STEMS / EQ") continue;
+                Raised(g, area, pressed == id);
 @@END
 
 

@@ -50,12 +50,25 @@ public partial class MainForm
         // Botoes reais sobre os desenhados no player
         void Overlay(string text, float x, float w, Action click)
         {
-            var button = new Button { Text = text, TabStop = false };
-            SkinBevel(button, (int)(w * zoom), (int)(16 * zoom));
-            button.Margin = Padding.Empty;
-            button.Location = new Point((int)(x * zoom), (int)(73 * zoom));
+            var button = new Button
+            {
+                Text = text, TabStop = false, AutoSize = false,
+                Margin = Padding.Empty, FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(185, 191, 204), ForeColor = Color.Black,
+                Font = new Font("Tahoma", 8F, FontStyle.Bold), UseVisualStyleBackColor = false
+            };
+            button.FlatAppearance.BorderColor = Color.FromArgb(30, 30, 45);
+            void Place()
+            {
+                var z = top.ClientSize.Width / 275f;
+                button.SetBounds((int)Math.Round(x * z), (int)Math.Round(73 * z),
+                    (int)Math.Ceiling(w * z), (int)Math.Ceiling(16 * z));
+            }
             button.Click += (_, _) => click();
             top.Controls.Add(button);
+            top.SizeChanged += (_, _) => Place();
+            Shown += (_, _) => Place();
+            Place();
         }
 
         Overlay("STEMS", 159, 46, () => ToggleWindow(stemsWindow!, false));

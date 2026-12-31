@@ -36,7 +36,7 @@ internal static class WinampChildWindows
         Children.RemoveAll(f => f.IsDisposed);
         var found = Application.OpenForms.Cast<Form>()
             .Where(f => f != main && f.Visible && !Children.Contains(f) &&
-                        f.Text is "StemMix Equalizer" or "StemMix Stems")
+                        f.Text is "StemMix Equalizer" or "StemMix Stems" or "StemMix Acordes")
             .ToList();
         foreach (var form in found) Skin(form);
     }
@@ -44,6 +44,11 @@ internal static class WinampChildWindows
     private static void Skin(Form form)
     {
         Children.Add(form);
+        Frame(form);
+    }
+
+    internal static void Frame(Form form)
+    {
         var size = form.ClientSize;
         var location = form.Location;
         var content = form.Controls.Cast<Control>().ToArray();
@@ -108,7 +113,9 @@ internal static class WinampChildWindows
             if (d < bestY) { bestY = d; y = value; }
         }
 
-        var targets = Children.Where(f => f != form && !f.IsDisposed && f.Visible).Append(main!);
+        // No splash a janela principal ainda nao existe
+        var targets = Children.Where(f => f != form && !f.IsDisposed && f.Visible).ToList();
+        if (main is not null) targets.Add(main);
         foreach (var t in targets.Select(f => f.Bounds))
         {
             if (r.Top <= t.Bottom + SnapDistance && r.Bottom >= t.Top - SnapDistance)

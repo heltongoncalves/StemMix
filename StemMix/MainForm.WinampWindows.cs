@@ -74,6 +74,7 @@ public partial class MainForm
         Overlay("STEMS", 159, 46, () => ToggleWindow(stemsWindow!, false));
         Overlay("EQ", 207, 29, () => ToggleWindow(eqWindow!, true));
         Overlay("PL", 237, 31, () => playlistContainer.Visible = !playlistContainer.Visible);
+        AddChordButton(top);
 
         var index = host.Controls.GetChildIndex(old);
         host.Controls.Add(root);

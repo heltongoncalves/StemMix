@@ -12,7 +12,9 @@ static class Program
             {
                 splash.ShowDialog();
             }
-            Application.Run(new MainForm());
+            var mainForm = new MainForm();
+            WindowLayout.Attach(mainForm);
+            Application.Run(mainForm);
         }
         catch (Exception ex)
         {

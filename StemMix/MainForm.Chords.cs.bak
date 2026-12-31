@@ -1,0 +1,108 @@
+using System.Drawing;
+using System.Windows.Forms;
+using NAudio.Wave;
+
+namespace StemMix;
+
+public partial class MainForm
+{
+    private Form? chordWindow;
+
+    private void AddChordButton(Control top)
+    {
+        chordWindow = CreateSkinWindow("StemMix Acordes",
+            new Size(LogicalToDeviceUnits(320), LogicalToDeviceUnits(190)), false);
+        var view = new ChordView { Dock = DockStyle.Fill };
+        chordWindow.Controls.Add(view);
+
+        var detector = new ChordDetector();
+        var busy = false;
+        var timer = new System.Windows.Forms.Timer(components!) { Interval = 300 };
+        timer.Tick += async (_, _) =>
+        {
+            if (busy) return;
+            if (!chordWindow.Visible || stems is null)
+            {
+                detector.Reset();
+                view.Show("-", 0);
+                return;
+            }
+            if (mixer is not { PlaybackState: PlaybackState.Playing } player) return;
+
+            var list = stems
+                .Where(s => s.Name.ToLowerInvariant() is "guitar" or "piano" or "bass" or "other")
+                .Select(s => (s.FilePath, s.Name.Equals("bass", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            var time = player.CurrentTime;
+            busy = true;
+            try
+            {
+                var (chord, confidence) = await Task.Run(() => detector.Analyze(list, time));
+                if (!view.IsDisposed) view.Show(chord, confidence);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write($"Acordes: {ex.Message}");
+                if (!view.IsDisposed) view.Show("?", 0);
+            }
+            finally { busy = false; }
+        };
+        timer.Start();
+        FormClosed += (_, _) => detector.Dispose();
+
+        var button = new Button
+        {
+            Text = "AC", TabStop = false, Margin = Padding.Empty, Padding = Padding.Empty,
+            FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(185, 191, 204),
+            ForeColor = Color.Black, Font = new Font("Tahoma", 7F, FontStyle.Bold),
+            UseVisualStyleBackColor = false
+        };
+        void Place()
+        {
+            var z = top.ClientSize.Width / 275f;
+            button.SetBounds((int)(244 * z), (int)(20 * z), (int)(22 * z), (int)(13 * z));
+        }
+        button.Click += (_, _) => ToggleWindow(chordWindow, false);
+        top.Controls.Add(button);
+        top.SizeChanged += (_, _) => Place();
+        Shown += (_, _) => Place();
+        Place();
+    }
+
+    private sealed class ChordView : Control
+    {
+        private string chord = "-";
+        private int confidence;
+
+        public ChordView()
+        {
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+        }
+
+        public void Show(string value, int percent)
+        {
+            if (chord == value && confidence == percent) return;
+            (chord, confidence) = (value, percent);
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Color.FromArgb(28, 30, 38));
+            var size = Height * 0.62f;
+            using (var probe = new Font("Segoe UI", size, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                var width = TextRenderer.MeasureText(chord, probe).Width;
+                if (width > Width) size *= (float)Width / width;
+            }
+            using var font = new Font("Segoe UI", size, FontStyle.Regular, GraphicsUnit.Pixel);
+            TextRenderer.DrawText(e.Graphics, chord, font, ClientRectangle,
+                Color.FromArgb(237, 28, 36),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            if (confidence > 0)
+                TextRenderer.DrawText(e.Graphics, $"{confidence}%", Font, ClientRectangle,
+                    Color.Gray, TextFormatFlags.Right | TextFormatFlags.Bottom);
+        }
+    }
+}

@@ -74,6 +74,7 @@ public sealed class StartupSplashForm : Form
         Controls.Add(subtitle);
         Controls.Add(title);
         Shown += StartupSplashForm_Shown;
+        WinampChildWindows.Frame(this);
     }
 
     private async void StartupSplashForm_Shown(object? sender, EventArgs e)
