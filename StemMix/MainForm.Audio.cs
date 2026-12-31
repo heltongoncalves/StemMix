@@ -324,8 +324,7 @@ public partial class MainForm
                 progress.Report("Importando faixas ja separadas para o workspace...");
                 var targetDirectory = Path.Combine(
                     outputDirectory,
-                    "htdemucs_6s",
-                    Path.GetFileNameWithoutExtension(workspaceProject.SourcePath));
+                    "htdemucs_6s");
                 Directory.CreateDirectory(targetDirectory);
                 stems = cachedStems.Select(cachedStem =>
                 {

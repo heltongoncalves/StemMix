@@ -33,7 +33,7 @@ public sealed class DemucsService
         var startInfo = new ProcessStartInfo
         {
             FileName = demucsPath,
-            Arguments = $"-n htdemucs_6s -d cuda -o \"{outputDirectory}\" \"{inputPath}\"",
+            Arguments = $"-n htdemucs_6s --filename {{stem}}.{{ext}} -d cuda --mp3 --mp3-bitrate 320 -o \"{outputDirectory}\" \"{inputPath}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
@@ -66,10 +66,10 @@ public sealed class DemucsService
         var stems = new List<StemTrack>();
         foreach (var name in names)
         {
-            var path = Path.Combine(stemDirectory, $"{name}.wav");
+            var path = Path.Combine(stemDirectory, $"{name}.mp3");
             if (!File.Exists(path))
             {
-                throw new FileNotFoundException($"Stem esperado nao encontrado: {name}.wav", path);
+                throw new FileNotFoundException($"Stem esperado nao encontrado: {name}.mp3", path);
             }
 
             stems.Add(new StemTrack(name, path));
@@ -102,7 +102,7 @@ public sealed class DemucsService
     private static string? FindStemDirectory(string outputDirectory, string inputPath)
     {
         var inputName = Path.GetFileNameWithoutExtension(inputPath);
-        var direct = Path.Combine(outputDirectory, "htdemucs_6s", inputName);
+        var direct = Path.Combine(outputDirectory, "htdemucs_6s");
         if (Directory.Exists(direct))
         {
             return direct;
@@ -110,7 +110,7 @@ public sealed class DemucsService
 
         return Directory.EnumerateDirectories(outputDirectory, "*", SearchOption.AllDirectories)
             .FirstOrDefault(directory =>
-                names.All(name => File.Exists(Path.Combine(directory, $"{name}.wav"))) &&
+                names.All(name => File.Exists(Path.Combine(directory, $"{name}.mp3"))) &&
                 directory.EndsWith(inputName, StringComparison.OrdinalIgnoreCase));
     }
 
